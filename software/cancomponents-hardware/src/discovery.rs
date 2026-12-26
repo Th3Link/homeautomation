@@ -35,17 +35,24 @@ pub fn acked() {
     ACKED.signal(());
 }
 
+/// Nodes started (or asked) together get different random numbers even if
+/// their generators start alike: the device id is mixed in.
+async fn random() -> u32 {
+    let id = u32::from(*DEVICE_ID.lock().await);
+    esp_hal::rng::Rng::new().random() ^ id.wrapping_mul(0x9E37_79B9)
+}
+
+/// Waits 0-2 s at random, so that nodes started (or asked) together don't
+/// all send in the same moment.
+pub async fn random_delay() {
+    Timer::after_millis(u64::from(first_delay_ms(random().await))).await;
+}
+
 #[embassy_executor::task]
 async fn discovery_task() {
-    let rng = esp_hal::rng::Rng::new();
     loop {
         ANNOUNCE.wait().await;
-        // Nodes started (or asked) together get different random numbers
-        // even if their generators start alike: mix in the device id.
-        let id = u32::from(*DEVICE_ID.lock().await);
-        let random = move || rng.random() ^ id.wrapping_mul(0x9E37_79B9);
-
-        Timer::after_millis(u64::from(first_delay_ms(random()))).await;
+        random_delay().await;
         ACKED.reset();
         let mut sent = 0;
         loop {
@@ -53,7 +60,7 @@ async fn discovery_task() {
             let name = crate::device::device().await.name().clone();
             send_can_message(CanMessageType::Discovery, encode(&name).as_slice(), false).await;
             sent += 1;
-            let wait = Timer::after_millis(u64::from(retry_delay_ms(sent, random())));
+            let wait = Timer::after_millis(u64::from(retry_delay_ms(sent, random().await)));
             if let Either::First(()) = select(ACKED.wait(), wait).await {
                 break;
             }
