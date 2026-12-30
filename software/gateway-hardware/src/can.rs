@@ -195,15 +195,9 @@ pub async fn send_raw(can_id: u32, data: &[u8], request: bool) {
 }
 
 #[embassy_executor::task]
-async fn can_receive_task(mut rx: twai::TwaiRx<'static, Async>) {
+async fn can_receive_task(rx: twai::TwaiRx<'static, Async>) {
     console_log!("can_receive_task started");
-    loop {
-        if let Ok(frame) = rx.receive_async().await {
-            dispatch(&frame).await;
-        } else {
-            console_log!("recv error");
-        }
-    }
+    common_hardware::can_receive::receive_twai0(rx, async |frame| dispatch(&frame).await).await
 }
 
 /// Drains [`CAN_CHANNEL`] and transmits each frame. A failed transmission

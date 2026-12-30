@@ -60,6 +60,7 @@ pub struct EncodeError;
 
 pub mod can_id;
 pub mod can_message_type;
+pub mod can_receive;
 pub mod device_message;
 pub mod device_type;
 pub mod discovery;
