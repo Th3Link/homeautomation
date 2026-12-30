@@ -6,7 +6,9 @@
 use crate::can::{send_can_message, DEVICE_ID};
 use crate::console_log;
 use cancomponents_core::can_message_type::CanMessageType;
-use cancomponents_core::discovery::{encode, first_delay_ms, retry_delay_ms, FAST_TRIES};
+use cancomponents_core::discovery::{
+    encode, first_delay_ms, node_random, retry_delay_ms, FAST_TRIES,
+};
 use embassy_executor::Spawner;
 use embassy_futures::select::{select, Either};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
@@ -35,11 +37,9 @@ pub fn acked() {
     ACKED.signal(());
 }
 
-/// Nodes started (or asked) together get different random numbers even if
-/// their generators start alike: the device id is mixed in.
 async fn random() -> u32 {
-    let id = u32::from(*DEVICE_ID.lock().await);
-    esp_hal::rng::Rng::new().random() ^ id.wrapping_mul(0x9E37_79B9)
+    let id = *DEVICE_ID.lock().await;
+    node_random(esp_hal::rng::Rng::new().random(), id)
 }
 
 /// Waits 0-2 s at random, so that nodes started (or asked) together don't

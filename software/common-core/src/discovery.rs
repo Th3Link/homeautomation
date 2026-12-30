@@ -40,6 +40,13 @@ pub fn decode(data: &[u8]) -> Option<&str> {
     core::str::from_utf8(&data[..end]).ok()
 }
 
+/// A node's own random number: nodes started (or asked) together get
+/// different ones even if their generators start alike, because the device
+/// id is mixed in.
+pub fn node_random(random: u32, device_id: u8) -> u32 {
+    random ^ u32::from(device_id).wrapping_mul(0x9E37_79B9)
+}
+
 /// How long to wait before the first announcement, from any `random`
 /// number: 0-2000 ms.
 pub fn first_delay_ms(random: u32) -> u32 {
@@ -80,6 +87,15 @@ mod tests {
         assert_eq!(decode(b"hall"), Some("hall"));
         assert_eq!(decode(b""), Some(""));
         assert_eq!(decode(&[0xFF]), None);
+    }
+
+    #[test]
+    fn nodes_with_equal_generators_do_not_send_at_once() {
+        for random in [0, 1, 0x1234_5678, u32::MAX] {
+            let delays = (1..=14).map(|id| first_delay_ms(node_random(random, id)));
+            let (min, max) = delays.fold((u32::MAX, 0), |(min, max), d| (min.min(d), max.max(d)));
+            assert!(max - min > 1000, "all within {} ms", max - min);
+        }
     }
 
     #[test]
