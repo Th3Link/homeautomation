@@ -12,6 +12,12 @@
             "matchManagers": ["cargo"],
             "matchPackageNames": ["smoltcp", "esp-hal", "embassy-net", "embedded-tls"],
             "enabled": false
+        },
+        {
+            "description": "embedded-tls 0.19 still exposes a digest 0.10 handshake transcript, and rsa 0.9 is the release on that line (rsa 0.10 needs digest 0.11). handshake-sha2 and rsa stay on 0.10 / 0.9 until embedded-tls moves to digest 0.11; see gateway-hardware/src/tls.rs.",
+            "matchManagers": ["cargo"],
+            "matchPackageNames": ["handshake-sha2", "rsa"],
+            "enabled": false
         }
     ]
 }
