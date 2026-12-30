@@ -600,8 +600,10 @@ dependencies = [
 name = "common-hardware"
 version = "0.1.0"
 dependencies = [
+ "common-core",
  "embassy-embedded-hal",
  "embassy-sync 0.8.0",
+ "embassy-time",
  "embedded-storage",
  "esp-hal",
  "esp-println",
