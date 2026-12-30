@@ -19,6 +19,7 @@
 use crate::can::send_can_message;
 use crate::config::{self, config};
 use crate::console_log;
+use crate::discovery::random_delay;
 use crate::sensors::{Bus, Device};
 use crate::temperature::send_interval_secs;
 use bme68x::asynch::{Bme68x, I2cAddress, I2cInterface};
@@ -190,6 +191,9 @@ pub async fn environment_task(bus: &'static Bus) {
                     sensor_board::unsigned_raw(ohm as f32 / 1000.0),
                 ));
             }
+            // Boards powered up together measure in step. Measuring and this
+            // (0.2 s + at most 2 s) still fit into the 3 s cycle.
+            random_delay().await;
             for (kind, raw) in readings {
                 send_can_message(kind, &frame(sub_id, raw), false).await;
             }
