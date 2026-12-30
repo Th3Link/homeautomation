@@ -22,7 +22,7 @@ env:
 jobs:
   simulation:
     name: ${{ github.event_name == 'pull_request' && 'MQTT smoke' || 'Gateway memory profiles' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 70
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/qemu-memory
@@ -37,7 +37,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build pkg-config \
-            libglib2.0-dev libpixman-1-dev libslirp-dev libgcrypt20-dev \
+            libglib2.0-dev libpixman-1-dev libslirp-dev libgcrypt20-dev libfdt-dev \
             iproute2 mosquitto mosquitto-clients openssl python3-venv
           if ! sudo modprobe vcan; then
             sudo apt-get install -y "linux-modules-extra-$(uname -r)"
@@ -59,7 +59,7 @@ jobs:
         id: qemu
         with:
           path: ~/.cache/homeautomation-qemu
-          key: esp32-qemu-roms-ubuntu24-x64-${{ env.QEMU_REVISION }}
+          key: esp32-qemu-roms-ubuntu26-x64-${{ env.QEMU_REVISION }}
       - name: Build the pinned ESP32 QEMU
         if: steps.qemu.outputs.cache-hit != 'true'
         run: |
@@ -68,8 +68,11 @@ jobs:
           git fetch --depth=1 https://github.com/Th3Link/qemu.git "$QEMU_REVISION"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$QEMU_REVISION"
+          # System libfdt: the dtc subproject QEMU would build otherwise fails
+          # with Ubuntu 26.04's compiler (memchr's const result; -Werror
+          # comes from the subproject, --disable-werror does not reach it).
           ./configure --target-list=xtensa-softmmu --enable-gcrypt --enable-slirp \
-            --disable-werror --disable-user --disable-docs
+            --enable-fdt=system --disable-werror --disable-user --disable-docs
           ninja -C build qemu-system-xtensa
           prefix="$HOME/.cache/homeautomation-qemu"
           install -D build/qemu-system-xtensa "$prefix/bin/qemu-system-xtensa"
