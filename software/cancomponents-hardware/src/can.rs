@@ -339,15 +339,9 @@ fn log_frame(frame: &EspTwaiFrame) {
 
 /// Receives frames off the bus and dispatches each one.
 #[embassy_executor::task]
-pub async fn can_recieve_task(mut rx: twai::TwaiRx<'static, Async>) {
+pub async fn can_recieve_task(rx: twai::TwaiRx<'static, Async>) {
     console_log!("can_recieve_task started");
-    loop {
-        if let Ok(frame) = rx.receive_async().await {
-            dispatch(&frame).await;
-        } else {
-            console_log!("recv error");
-        }
-    }
+    common_hardware::can_receive::receive_twai0(rx, async |frame| dispatch(&frame).await).await
 }
 
 /// Drains [`CAN_CHANNEL`] and transmits each frame. A transmission that
